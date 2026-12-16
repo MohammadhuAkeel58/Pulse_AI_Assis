@@ -100,7 +100,11 @@ Meta could not reach the Mac, so the webhook was not verified.
 - `npm run dev` starts the dashboard at http://127.0.0.1:3001. It is bound to
   127.0.0.1 on purpose: there is NO login yet, so it must never be reachable
   from the network or through ngrok. ngrok only forwards to server.mjs (3000).
-- Needed in .env (user fills in): DATABASE_URL (see .env.example), OPENAI_API_KEY.
+- Needed in .env (user fills in): DATABASE_URL, AI_BASE_URL, AI_API_KEY (see
+  .env.example). AI company is switchable via AI_BASE_URL (OpenAI-format API).
+  For testing we use Google Gemini's free tier (user's choice, 2026-12-16).
+  Free tier data may be used by Google: switch to a paid plan before real
+  customers. Embeddings must be 1536 numbers (matches the database).
 - `npm test` runs tests against a separate `pulse_test` database.
 - Prisma does not understand the pgvector HNSW index. Apply migrations with
   `npx prisma migrate deploy`. When changing the schema, create migrations with

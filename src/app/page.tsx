@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { db } from "@/lib/db";
 import { getCurrentBusiness } from "@/lib/business";
+import { hasAiKey } from "@/lib/ai/openai";
 
 export default async function Overview() {
   const b = await getCurrentBusiness();
@@ -8,10 +9,10 @@ export default async function Overview() {
     db.product.count({ where: { businessId: b.id } }),
     db.knowledgeDoc.count({ where: { businessId: b.id } }),
   ]);
-  const hasKey = Boolean(process.env.OPENAI_API_KEY);
+  const hasKey = hasAiKey();
 
   const steps = [
-    { done: hasKey, text: "Add your OpenAI key to the OPENAI_API_KEY= line in .env, then restart." },
+    { done: hasKey, text: "Add your AI key to the AI_API_KEY= line in .env, then restart." },
     { done: products > 0, text: "Add products (or import an Excel/CSV file).", href: "/products" },
     { done: docs > 0, text: "Add knowledge: FAQs, delivery and return rules, website pages.", href: "/knowledge" },
     { done: false, text: "Try the AI in the test chat.", href: "/test-chat" },
