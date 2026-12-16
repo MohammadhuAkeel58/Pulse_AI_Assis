@@ -93,3 +93,18 @@ Meta could not reach the Mac, so the webhook was not verified.
   2026-12-16); without that, Meta sends no message webhooks.
 - Temporary WhatsApp tokens last only a few hours. If replies fail with
   "Session has expired", generate a new one and replace WHATSAPP_TOKEN in .env.
+
+## How the project runs (dashboard)
+- `docker compose up -d` starts the database (Postgres + pgvector) on port
+  5433 (this Mac already has another Postgres on 5432).
+- `npm run dev` starts the dashboard at http://127.0.0.1:3001. It is bound to
+  127.0.0.1 on purpose: there is NO login yet, so it must never be reachable
+  from the network or through ngrok. ngrok only forwards to server.mjs (3000).
+- Needed in .env (user fills in): DATABASE_URL (see .env.example), OPENAI_API_KEY.
+- `npm test` runs tests against a separate `pulse_test` database.
+- Prisma does not understand the pgvector HNSW index. Apply migrations with
+  `npx prisma migrate deploy`. When changing the schema, create migrations with
+  `prisma migrate dev --create-only` and remove any line that drops
+  "KnowledgeChunk_embedding_idx" before applying.
+- No login yet (user's decision, 2026-12-16): the dashboard always uses the
+  business with slug "pulse" (src/lib/business.ts).

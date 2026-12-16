@@ -1,0 +1,56 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import "./globals.css";
+import { getCurrentBusiness } from "@/lib/business";
+import { toggleAi } from "./actions";
+
+export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Pulse Assistant",
+  description: "AI customer assistant dashboard",
+};
+
+const NAV = [
+  { href: "/", label: "Overview" },
+  { href: "/test-chat", label: "Test chat" },
+  { href: "/products", label: "Products" },
+  { href: "/knowledge", label: "Knowledge" },
+  { href: "/settings", label: "AI settings" },
+];
+
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const business = await getCurrentBusiness();
+  return (
+    <html lang="en" className="h-full">
+      <body className="min-h-full bg-slate-50 text-slate-900 antialiased">
+        <div className="flex min-h-screen">
+          <aside className="w-56 shrink-0 border-r border-slate-200 bg-white p-4">
+            <div className="mb-6">
+              <div className="text-sm text-slate-500">Assistant for</div>
+              <div className="font-semibold">{business.name}</div>
+            </div>
+            <nav className="flex flex-col gap-1">
+              {NAV.map((n) => (
+                <Link key={n.href} href={n.href} className="rounded-md px-3 py-2 text-sm hover:bg-slate-100">
+                  {n.label}
+                </Link>
+              ))}
+            </nav>
+            <form action={toggleAi} className="mt-8 rounded-lg border border-slate-200 p-3">
+              <div className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500">AI replies</div>
+              <div className="mb-3 flex items-center gap-2 text-sm">
+                <span className={`h-2.5 w-2.5 rounded-full ${business.aiEnabled ? "bg-emerald-500" : "bg-red-500"}`} />
+                {business.aiEnabled ? "On" : "Off (no AI replies)"}
+              </div>
+              <button className="w-full rounded-md bg-slate-900 px-3 py-1.5 text-sm text-white hover:bg-slate-700">
+                Turn AI {business.aiEnabled ? "off" : "on"}
+              </button>
+            </form>
+          </aside>
+          <main className="flex-1 p-8">{children}</main>
+        </div>
+      </body>
+    </html>
+  );
+}

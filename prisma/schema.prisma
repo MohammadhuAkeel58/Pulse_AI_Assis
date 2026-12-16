@@ -1,0 +1,127 @@
+// Database design. Every table with business data has businessId, so one
+// installation can later serve many businesses (multi-tenant SaaS).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Business {
+  id             String   @id @default(cuid())
+  slug           String   @unique
+  name           String
+  // Global "AI off" switch. When false the AI never replies.
+  aiEnabled      Boolean  @default(true)
+  // Topics that always go to a human.
+  handoverTopics String   @default("discounts, complaints, payment problems")
+  // Extra instructions written by staff (tone, opening hours, etc.).
+  aiInstructions String   @default("")
+  createdAt      DateTime @default(now())
+
+  products      Product[]
+  documents     KnowledgeDoc[]
+  chunks        KnowledgeChunk[]
+  conversations Conversation[]
+  messages      Message[]
+}
+
+model Product {
+  id          String   @id @default(cuid())
+  businessId  String
+  business    Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  sku         String?
+  name        String
+  description String   @default("")
+  category    String   @default("")
+  price       Decimal  @db.Decimal(12, 2)
+  currency    String   @default("LKR")
+  stock       Int      @default(0)
+  updatedAt   DateTime @updatedAt
+
+  @@unique([businessId, sku])
+  @@index([businessId])
+}
+
+model KnowledgeDoc {
+  id         String           @id @default(cuid())
+  businessId String
+  business   Business         @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  title      String
+  source     String           @default("manual") // "manual" or a web page URL
+  content    String
+  createdAt  DateTime         @default(now())
+  chunks     KnowledgeChunk[]
+
+  @@index([businessId])
+}
+
+model KnowledgeChunk {
+  id         String                       @id @default(cuid())
+  businessId String
+  business   Business                     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  docId      String
+  doc        KnowledgeDoc                 @relation(fields: [docId], references: [id], onDelete: Cascade)
+  content    String
+  embedding  Unsupported("vector(1536)")?
+
+  @@index([businessId])
+}
+
+enum Channel {
+  TEST
+  WHATSAPP
+  MESSENGER
+  INSTAGRAM
+}
+
+enum ConversationState {
+  AI_ACTIVE
+  HUMAN_PENDING
+  HUMAN_ACTIVE
+}
+
+model Conversation {
+  id                    String            @id @default(cuid())
+  businessId            String
+  business              Business          @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  channel               Channel
+  customerId            String // phone number, Messenger PSID, Instagram ID, or a test id
+  customerName          String?
+  state                 ConversationState @default(AI_ACTIVE)
+  handoverReason        String?
+  lastCustomerMessageAt DateTime?
+  createdAt             DateTime          @default(now())
+  updatedAt             DateTime          @updatedAt
+  messages              Message[]
+
+  @@unique([businessId, channel, customerId])
+  @@index([businessId, updatedAt])
+}
+
+enum Sender {
+  CUSTOMER
+  AI
+  STAFF
+  SYSTEM
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  businessId     String
+  business       Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender         Sender
+  text           String
+  // The channel's own message id. Unique per conversation so the same
+  // incoming message is never stored (or answered) twice.
+  externalId     String?
+  createdAt      DateTime     @default(now())
+
+  @@unique([conversationId, externalId])
+  @@index([businessId, conversationId, createdAt])
+}

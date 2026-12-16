@@ -1,0 +1,22 @@
+# Local database for development: PostgreSQL with the pgvector extension.
+# Start:  docker compose up -d      Stop:  docker compose down
+# Port 5433 is used because this Mac already has another Postgres on 5432.
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: pulse
+      POSTGRES_PASSWORD: pulse_local_dev
+      POSTGRES_DB: pulse
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - pulse_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pulse -d pulse"]
+      interval: 3s
+      retries: 20
+
+volumes:
+  pulse_db:

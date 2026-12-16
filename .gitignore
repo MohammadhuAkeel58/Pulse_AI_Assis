@@ -1,5 +1,19 @@
+# secrets
 .env
 .env.*
+!.env.example
+
+# dependencies / build
 node_modules/
 .next/
+out/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.vercel
+
+# misc
 .DS_Store
+*.pem
+npm-debug.log*
