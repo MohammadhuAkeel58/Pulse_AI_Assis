@@ -4,7 +4,12 @@ import type { Channel, PrismaClient } from "@prisma/client";
 // Today: one business, matched against .env. Later (SaaS): a table of
 // connected accounts per business.
 export async function findBusinessForAccount(db: PrismaClient, channel: Channel, accountId: string) {
-  const ours = channel === "WHATSAPP" ? process.env.WHATSAPP_PHONE_NUMBER_ID : undefined;
+  const ours =
+    channel === "WHATSAPP"
+      ? process.env.WHATSAPP_PHONE_NUMBER_ID
+      : channel === "MESSENGER"
+        ? process.env.MESSENGER_PAGE_ID
+        : undefined;
   if (!ours || accountId !== ours) return null;
   const slug = process.env.DEFAULT_BUSINESS_SLUG || "pulse";
   return (

@@ -111,7 +111,7 @@ export default async function ConversationPage({
           </form>
         ) : (
           <div className="rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm text-slate-600">
-            The customer&apos;s last message was more than 24 hours ago, so WhatsApp does not allow a normal reply.
+            The customer&apos;s last message was more than 24 hours ago, so Meta (WhatsApp/Messenger) does not allow a normal reply.
             Call them instead, or wait for them to write again.
           </div>
         )}

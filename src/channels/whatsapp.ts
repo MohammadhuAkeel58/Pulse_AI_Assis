@@ -3,9 +3,9 @@ import { graphPost, MetaSendError } from "./meta";
 // WhatsApp adapter: turns Meta's webhook data into simple messages, and sends replies.
 
 export type IncomingMessage = {
-  channel: "WHATSAPP";
-  accountId: string; // our WhatsApp phone number ID (which business it is for)
-  customerId: string; // customer's WhatsApp number
+  channel: "WHATSAPP" | "MESSENGER";
+  accountId: string; // our WhatsApp phone number ID or Facebook Page ID (which business it is for)
+  customerId: string; // customer's WhatsApp number, or their Messenger ID for our Page
   customerName?: string;
   externalId: string; // WhatsApp message id, used to skip duplicates
   text: string; // empty when the customer sent something we cannot read

@@ -24,7 +24,7 @@ export async function staffReply(
   if (!conv) throw new InboxError("Chat not found.");
   const realChannel = conv.channel !== "TEST";
   if (realChannel && !windowOpen(conv.lastCustomerMessageAt, now)) {
-    throw new InboxError("More than 24 hours since the customer's last message: WhatsApp does not allow a normal reply.");
+    throw new InboxError("More than 24 hours since the customer's last message: Meta does not allow a normal reply.");
   }
   const [msg] = await db.$transaction([
     db.message.create({

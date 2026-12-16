@@ -2,6 +2,7 @@ import type { Channel, PrismaClient } from "@prisma/client";
 import { respondToCustomer } from "../lib/respond";
 import { MetaSendError } from "../channels/meta";
 import { sendWhatsAppText } from "../channels/whatsapp";
+import { sendMessengerText } from "../channels/messenger";
 
 // Stored instead of text when a customer sends a photo, voice note, sticker...
 export const UNSUPPORTED_TEXT = "[non-text message]";
@@ -17,6 +18,7 @@ export type Sender = (channel: Channel, customerId: string, text: string) => Pro
 
 export const sendToChannel: Sender = async (channel, customerId, text) => {
   if (channel === "WHATSAPP") return sendWhatsAppText(customerId, text);
+  if (channel === "MESSENGER") return sendMessengerText(customerId, text);
   throw new MetaSendError(`Sending on ${channel} is not built yet.`, false);
 };
 

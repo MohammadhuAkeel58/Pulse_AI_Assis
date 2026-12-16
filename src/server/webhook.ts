@@ -1,4 +1,4 @@
-// Webhook receiver for Meta (WhatsApp now; Messenger and Instagram later).
+// Webhook receiver for Meta (WhatsApp and Messenger; Instagram later).
 // This is the ONLY program reachable from the internet (through ngrok).
 // It saves each message, queues it, and answers Meta immediately.
 // The worker (src/worker/index.ts) does the slow work: questions, AI, sending.
