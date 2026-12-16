@@ -159,6 +159,13 @@ model Conversation {
   @@index([businessId, updatedAt])
 }
 
+enum Delivery {
+  NONE // incoming messages and test chat
+  PENDING
+  SENT
+  FAILED
+}
+
 enum Sender {
   CUSTOMER
   AI
@@ -177,6 +184,11 @@ model Message {
   // The channel's own message id. Unique per conversation so the same
   // incoming message is never stored (or answered) twice.
   externalId     String?
+  // Incoming: when the worker finished answering it (prevents double answers).
+  handledAt      DateTime?
+  // Outgoing: whether the reply reached the channel.
+  delivery       Delivery     @default(NONE)
+  deliveryError  String?
   createdAt      DateTime     @default(now())
 
   @@unique([conversationId, externalId])

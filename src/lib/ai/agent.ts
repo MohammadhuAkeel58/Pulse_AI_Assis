@@ -98,7 +98,7 @@ ${b.aiInstructions.trim() ? `\nEXTRA INSTRUCTIONS FROM STAFF (follow them unless
 }
 
 export type ReplyResult =
-  | { status: "replied"; reply: string; handedOver: boolean }
+  | { status: "replied"; reply: string; handedOver: boolean; messageId: string }
   | { status: "skipped"; reason: "ai_off" | "human_mode" | "not_found" };
 
 // Reads the conversation, lets the AI use its tools, saves and returns the reply.
@@ -109,6 +109,8 @@ export async function replyToConversation(opts: {
   conversationId: string;
   chat?: ChatFn;
   embed?: Embedder;
+  // "PENDING" for real channels: the worker still has to send the reply.
+  delivery?: "NONE" | "PENDING";
 }): Promise<ReplyResult> {
   const { db, businessId, conversationId } = opts;
   const chat = opts.chat ?? realChat;
@@ -176,8 +178,10 @@ export async function replyToConversation(opts: {
     reply = HANDOVER_FALLBACK;
   }
 
-  await db.message.create({ data: { businessId, conversationId, sender: "AI", text: reply } });
-  return { status: "replied", reply, handedOver };
+  const saved = await db.message.create({
+    data: { businessId, conversationId, sender: "AI", text: reply, delivery: opts.delivery ?? "NONE" },
+  });
+  return { status: "replied", reply, handedOver, messageId: saved.id };
 }
 
 // Some models wrap the search text, e.g. {"query": {"query": "services"}}.
