@@ -175,6 +175,18 @@ export async function replyToConversation(opts: {
   return { status: "replied", reply, handedOver };
 }
 
+// Some models wrap the search text, e.g. {"query": {"query": "services"}}.
+// Accept that, a list of words, or plain text.
+export function textArg(v: unknown, depth = 0): string {
+  if (typeof v === "string") return v.trim().slice(0, 500);
+  if (typeof v === "number") return String(v);
+  if (depth > 3 || v === null || typeof v !== "object") return "";
+  if (Array.isArray(v)) return v.map((x) => textArg(x, depth + 1)).filter(Boolean).join(" ").slice(0, 500);
+  const o = v as Record<string, unknown>;
+  if ("query" in o) return textArg(o.query, depth + 1);
+  return Object.values(o).map((x) => textArg(x, depth + 1)).filter(Boolean).join(" ").slice(0, 500);
+}
+
 async function handover(db: PrismaClient, businessId: string, conversationId: string, reason: string) {
   await db.conversation.updateMany({
     where: { id: conversationId, businessId },
@@ -200,14 +212,18 @@ async function runTool(
     return { error: "Arguments were not valid JSON." };
   }
   const str = (v: unknown) => (typeof v === "string" ? v.slice(0, 500) : "");
+  const query = textArg(args.query);
+  const needQuery = { error: 'Send the search as text, for example {"query": "services"}. Then try again.' };
   try {
     switch (name) {
       case "searchProducts": {
-        const products = await searchProducts(ctx.db, ctx.businessId, str(args.query));
+        if (!query) return needQuery;
+        const products = await searchProducts(ctx.db, ctx.businessId, query);
         return products.length ? { products } : { products: [], message: "No matching products found." };
       }
       case "searchKnowledge": {
-        const hits = await searchKnowledge(ctx.db, ctx.embed, ctx.businessId, str(args.query));
+        if (!query) return needQuery;
+        const hits = await searchKnowledge(ctx.db, ctx.embed, ctx.businessId, query);
         return hits.length
           ? { passages: hits.map((h) => ({ title: h.title, text: h.content })) }
           : { passages: [], message: "Nothing relevant found in the documents." };

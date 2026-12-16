@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import type OpenAI from "openai";
 import { db, fakeEmbed, makeBusiness } from "./helpers";
-import { HANDOVER_FALLBACK, replyToConversation, type ChatFn } from "@/lib/ai/agent";
+import { HANDOVER_FALLBACK, replyToConversation, textArg, type ChatFn } from "@/lib/ai/agent";
 import { getOrCreateConversation, saveCustomerMessage } from "@/lib/conversations";
 
 type Msg = OpenAI.Chat.Completions.ChatCompletionMessage;
@@ -73,6 +73,25 @@ describe("AI reply rules", () => {
     expect(await db.message.count({ where: { conversationId: conv.id, sender: "AI" } })).toBe(1);
   });
 
+  it("accepts a search wrapped the wrong way by the model", async () => {
+    // Real bug seen with Gemini: {"query":{"query":"services"}} was read as an empty search.
+    const { biz, conv } = await setup();
+    const { chat, calls } = scriptedChat([
+      toolCall("searchProducts", { query: { query: "blue kettle" } }),
+      say("It is LKR 2,500.00"),
+    ]);
+    const r = await replyToConversation({ db, businessId: biz.id, conversationId: conv.id, chat, embed: fakeEmbed });
+    expect(r).toMatchObject({ status: "replied", handedOver: false });
+    expect(String(calls[1].messages.find((m) => m.role === "tool")?.content)).toContain('"price":"2500.00"');
+  });
+
+  it("asks the model to retry instead of searching for nothing", async () => {
+    const { biz, conv } = await setup();
+    const { chat, calls } = scriptedChat([toolCall("searchKnowledge", { query: "" }), say("ok")]);
+    await replyToConversation({ db, businessId: biz.id, conversationId: conv.id, chat, embed: fakeEmbed });
+    expect(String(calls[1].messages.find((m) => m.role === "tool")?.content)).toContain("Send the search as text");
+  });
+
   it("handover tool moves the chat to HUMAN_PENDING", async () => {
     const { biz, conv } = await setup();
     const { chat } = scriptedChat([toolCall("handoverToHuman", { reason: "asked for discount" }), say("A team member will reply soon.")]);
@@ -89,5 +108,16 @@ describe("AI reply rules", () => {
     const r = await replyToConversation({ db, businessId: biz.id, conversationId: conv.id, chat, embed: fakeEmbed });
     expect(r).toMatchObject({ status: "replied", reply: HANDOVER_FALLBACK, handedOver: true });
     expect((await db.conversation.findUniqueOrThrow({ where: { id: conv.id } })).state).toBe("HUMAN_PENDING");
+  });
+});
+
+describe("textArg", () => {
+  it("unwraps the shapes models send", () => {
+    expect(textArg("services")).toBe("services");
+    expect(textArg({ query: "services" })).toBe("services");
+    expect(textArg({ query: { query: "services" } })).toBe("services");
+    expect(textArg(["ai", "agents"])).toBe("ai agents");
+    expect(textArg(null)).toBe("");
+    expect(textArg("   ")).toBe("");
   });
 });
