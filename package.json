@@ -12,7 +12,11 @@
     "db:migrate": "prisma migrate deploy",
     "webhook": "tsx --env-file=.env src/server/webhook.ts",
     "worker": "tsx --env-file=.env src/worker/index.ts",
-    "create-user": "tsx --env-file=.env scripts/create-user.ts"
+    "create-user": "tsx --env-file=.env scripts/create-user.ts",
+    "postinstall": "prisma generate",
+    "start:web": "next start -H 0.0.0.0 -p ${PORT:-3001}",
+    "start:webhook": "tsx src/server/webhook.ts",
+    "start:worker": "tsx src/worker/index.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
@@ -21,9 +25,11 @@
     "openai": "^7.74.1",
     "papaparse": "^5.7.2",
     "pg-boss": "^12.42.1",
+    "prisma": "^6.19.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "read-excel-file": "^9.3.28",
+    "tsx": "^4.23.16",
     "unpdf": "^3.1.0",
     "zod": "^4.6.7"
   },
@@ -35,10 +41,11 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.2",
-    "prisma": "^6.19.3",
     "tailwindcss": "4.3.3",
-    "tsx": "^4.23.16",
     "typescript": "^5",
     "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
   }
 }
