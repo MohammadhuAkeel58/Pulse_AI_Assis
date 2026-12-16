@@ -8,7 +8,7 @@ const BASE_URL = process.env.AI_BASE_URL || undefined;
 const IS_GEMINI = BASE_URL?.includes("generativelanguage.googleapis.com") ?? false;
 
 export const CHAT_MODEL =
-  process.env.AI_CHAT_MODEL || process.env.OPENAI_MODEL || (IS_GEMINI ? "gemini-2.5-flash" : "gpt-5-mini");
+  process.env.AI_CHAT_MODEL || process.env.OPENAI_MODEL || (IS_GEMINI ? "gemini-3.5-flash-lite" : "gpt-5-mini");
 export const EMBEDDING_MODEL =
   process.env.AI_EMBEDDING_MODEL || (IS_GEMINI ? "gemini-embedding-001" : "text-embedding-3-small");
 // Must match vector(1536) in the database.

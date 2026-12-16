@@ -105,6 +105,9 @@ Meta could not reach the Mac, so the webhook was not verified.
   For testing we use Google Gemini's free tier (user's choice, 2026-12-16).
   Free tier data may be used by Google: switch to a paid plan before real
   customers. Embeddings must be 1536 numbers (matches the database).
+- Gemini (checked 2026-12-16): chat gemini-3.5-flash-lite (1-3 s, tools work);
+  bigger flash models took 60-110 s on the free tier. gemini-2.5-flash is
+  retired for new users. Embeddings gemini-embedding-001 at 1536 work.
 - `npm test` runs tests against a separate `pulse_test` database.
 - Prisma does not understand the pgvector HNSW index. Apply migrations with
   `npx prisma migrate deploy`. When changing the schema, create migrations with
