@@ -150,3 +150,13 @@ Meta could not reach the Mac, so the webhook was not verified.
 - App is unpublished, so Meta only delivers messages from people with a role
   on the app (admin/developer/tester). Others get no webhook at all until the
   app is published / pages_messaging is approved in App Review.
+
+## Git and hosting (user's decisions, 2026-12-16)
+- GitHub: MohammadhuAkeel58/Pulse_AI_Assis (public for now; the user plans to
+  make it private). Never commit secrets: scan diffs before every commit.
+- Branches: `main` = live (Railway production deploys from it), `dev` =
+  daily work and testing. Work on `dev`; merge into `main` only after it is
+  tested and the user agrees.
+- Hosting: Railway (user's choice). Messenger paused until the business is
+  registered (Business Verification + App Review needed); WhatsApp first.
+- Before going online: dashboard login is required (no login = never public).
