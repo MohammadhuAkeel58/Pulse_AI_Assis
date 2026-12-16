@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
 import { getCurrentBusiness } from "@/lib/business";
+import { db } from "@/lib/db";
 import { toggleAi } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -13,8 +14,9 @@ export const metadata: Metadata = {
 
 const NAV = [
   { href: "/", label: "Overview" },
-  { href: "/test-chat", label: "Test chat" },
+  { href: "/inbox", label: "Inbox" },
   { href: "/leads", label: "Leads" },
+  { href: "/test-chat", label: "Test chat" },
   { href: "/questions", label: "Questions" },
   { href: "/products", label: "Products" },
   { href: "/knowledge", label: "Knowledge" },
@@ -23,6 +25,7 @@ const NAV = [
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const business = await getCurrentBusiness();
+  const waiting = await db.conversation.count({ where: { businessId: business.id, state: "HUMAN_PENDING" } });
   return (
     <html lang="en" className="h-full">
       <body className="min-h-full bg-slate-50 text-slate-900 antialiased">
@@ -36,6 +39,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               {NAV.map((n) => (
                 <Link key={n.href} href={n.href} className="rounded-md px-3 py-2 text-sm hover:bg-slate-100">
                   {n.label}
+                  {n.href === "/inbox" && waiting > 0 && (
+                    <span className="ml-2 rounded-full bg-amber-500 px-1.5 text-xs font-medium text-white">{waiting}</span>
+                  )}
                 </Link>
               ))}
             </nav>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { db } from "@/lib/db";
 import { getCurrentBusiness } from "@/lib/business";
 import { LANG_NAMES, type Lang } from "@/lib/flow";
@@ -20,7 +21,8 @@ export default async function LeadsPage() {
             <div className="mb-3 flex items-center justify-between gap-4">
               <div className="text-sm text-slate-500">
                 {l.createdAt.toLocaleString()} · {l.channel.toLowerCase()} · {LANG_NAMES[l.language as Lang] ?? l.language}
-                {l.channel !== "TEST" && <> · {l.customerId}</>}
+                {l.channel !== "TEST" && <> · {l.customerId}</>} ·{" "}
+                <Link href={`/inbox/${l.conversationId}`} className="underline">Open chat</Link>
               </div>
               <form action={setLeadStatus} className="flex items-center gap-2">
                 <input type="hidden" name="id" value={l.id} />

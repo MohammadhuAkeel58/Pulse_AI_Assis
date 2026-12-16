@@ -17,6 +17,8 @@ import { respondToCustomer } from "@/lib/respond";
 import { ensureDefaultQuestions, type Texts } from "@/lib/flow";
 import { fillMissingTranslations } from "@/lib/ai/translate";
 import type { Prisma } from "@prisma/client";
+import { handBackToAi, InboxError, staffReply, takeOver } from "@/lib/inbox";
+import { enqueueSend } from "@/jobs/queue";
 
 const back = (path: string, msg: string, isError = false): never =>
   redirect(`${path}?${isError ? "err" : "msg"}=${encodeURIComponent(msg)}`);
@@ -363,4 +365,43 @@ export async function setLeadStatus(formData: FormData) {
   const status = formData.get("status") === "CONTACTED" ? "CONTACTED" : "NEW";
   await db.lead.updateMany({ where: { id: String(formData.get("id")), businessId: b.id }, data: { status } });
   revalidatePath("/leads");
+}
+
+// ---------- Inbox ----------
+
+export async function sendStaffReply(formData: FormData) {
+  const b = await getCurrentBusiness();
+  const id = String(formData.get("conversationId"));
+  const path = `/inbox/${encodeURIComponent(id)}`;
+  let result: { messageId: string; send: boolean } | null = null;
+  try {
+    result = await staffReply(db, b.id, id, String(formData.get("text") ?? ""));
+  } catch (err) {
+    back(path, err instanceof InboxError ? err.message : errorText(err), true);
+  }
+  if (result?.send) {
+    try {
+      await enqueueSend(result.messageId);
+    } catch {
+      // The worker also picks up unsent replies when it restarts.
+      back(path, "Saved, but the send queue is not reachable. Is the worker running?", true);
+    }
+  }
+  revalidatePath(path);
+  revalidatePath("/inbox");
+  redirect(path);
+}
+
+export async function takeOverChat(formData: FormData) {
+  const b = await getCurrentBusiness();
+  const id = String(formData.get("conversationId"));
+  await takeOver(db, b.id, id);
+  revalidatePath(`/inbox/${encodeURIComponent(id)}`);
+}
+
+export async function handChatBackToAi(formData: FormData) {
+  const b = await getCurrentBusiness();
+  const id = String(formData.get("conversationId"));
+  await handBackToAi(db, b.id, id);
+  revalidatePath(`/inbox/${encodeURIComponent(id)}`);
 }
