@@ -134,3 +134,9 @@ Meta could not reach the Mac, so the webhook was not verified.
   PENDING) -> queue "send-reply" -> handleSend (sends only PENDING; temp
   errors retry, permanent errors / 24h window -> FAILED).
 - Worker runs one job at a time (keeps a customer's messages in order).
+
+## Proven with real messages (2026-12-16)
+- WhatsApp test number -> webhook -> worker -> questions -> replies SENT, full
+  flow completed in Tamil from the user's phone, lead saved, chat HUMAN_PENDING.
+- WHATSAPP_TOKEN is now a System User token ("pulse-assistant-bot", never
+  expires). The temporary API-setup token had started failing with 403/131005.
