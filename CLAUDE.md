@@ -142,3 +142,11 @@ Meta could not reach the Mac, so the webhook was not verified.
   expires). The temporary API-setup token had started failing with 403/131005.
 - Step 5 proven (2026-12-16): staff reply from dashboard Inbox arrived on the
   user's phone (SENT), chat became HUMAN_ACTIVE.
+
+## Messenger (step 6a, 2026-12-16)
+- Page "Pulse International" (ID 1433286959877442) connected; .env has
+  MESSENGER_PAGE_ID and MESSENGER_PAGE_TOKEN (Page token, never expires).
+- Proven: the user's own Messenger "hi" got the language menu (SENT).
+- App is unpublished, so Meta only delivers messages from people with a role
+  on the app (admin/developer/tester). Others get no webhook at all until the
+  app is published / pages_messaging is approved in App Review.
