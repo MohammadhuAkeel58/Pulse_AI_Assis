@@ -15,7 +15,7 @@ later. Do NOT build signup, billing or plans yet. Do NOT use n8n.
 
 ## About the business (to be filled in by the user)
 - What we sell or do: [FILL IN]
-- Website: [FILL IN or none]
+- Website: https://www.pulseinternationalai.com/ (added to Knowledge by the user)
 - Product list or documents: [FILL IN or none]
 - Common customer questions: [FILL IN]
 - Always send to a human: discounts, complaints, payment problems, [ADD]

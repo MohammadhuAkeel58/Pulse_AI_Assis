@@ -13,12 +13,14 @@
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",
+    "mammoth": "^1.13.1",
     "next": "16.5.2",
     "openai": "^7.74.1",
     "papaparse": "^5.7.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "read-excel-file": "^9.3.28",
+    "unpdf": "^3.1.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

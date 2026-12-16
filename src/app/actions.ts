@@ -10,6 +10,7 @@ import { db } from "@/lib/db";
 import { getCurrentBusiness } from "@/lib/business";
 import { parseCsv, rowsToProducts, type ImportedProduct } from "@/lib/import";
 import { addDocument, fetchPageText } from "@/lib/knowledge";
+import { extractFileText, UnsupportedFileError } from "@/lib/extract";
 import { openaiEmbedder, MissingKeyError } from "@/lib/ai/openai";
 import { replyToConversation } from "@/lib/ai/agent";
 import { getOrCreateConversation, returnToAi, saveCustomerMessage } from "@/lib/conversations";
@@ -158,6 +159,41 @@ export async function addKnowledgeUrl(formData: FormData) {
   }
   revalidatePath("/knowledge");
   back("/knowledge", saved);
+}
+
+const MAX_FILES = 10;
+const MAX_TOTAL_BYTES = 24 * 1024 * 1024;
+
+export async function addKnowledgeFiles(formData: FormData) {
+  const b = await getCurrentBusiness();
+  const files = formData.getAll("files").filter((f): f is File => f instanceof File && f.size > 0);
+  if (files.length === 0) back("/knowledge", "Choose one or more files first.", true);
+  if (files.length > MAX_FILES) back("/knowledge", `Upload at most ${MAX_FILES} files at a time.`, true);
+  if (files.reduce((n, f) => n + f.size, 0) > MAX_TOTAL_BYTES) back("/knowledge", "Files are larger than 24 MB in total.", true);
+
+  const saved: string[] = [];
+  const problems: string[] = [];
+  for (const f of files) {
+    try {
+      const text = await extractFileText(f.name, new Uint8Array(await f.arrayBuffer()));
+      if (text.length < 30) throw new UnsupportedFileError(`"${f.name}" has almost no text.`);
+      const r = await addDocument(db, openaiEmbedder, b.id, {
+        title: f.name,
+        content: text.slice(0, 500_000),
+        source: `file: ${f.name}`,
+      });
+      saved.push(`${f.name} (${r.chunks} pieces)`);
+    } catch (err) {
+      problems.push(
+        err instanceof UnsupportedFileError || err instanceof MissingKeyError
+          ? err.message
+          : `"${f.name}" could not be read (${errorText(err).slice(0, 120)}).`,
+      );
+    }
+  }
+  revalidatePath("/knowledge");
+  const msg = [saved.length ? `Saved: ${saved.join(", ")}.` : "", problems.join(" ")].filter(Boolean).join(" ");
+  back("/knowledge", msg, problems.length > 0);
 }
 
 export async function deleteKnowledge(formData: FormData) {

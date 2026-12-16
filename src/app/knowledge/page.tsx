@@ -1,6 +1,6 @@
 import { db } from "@/lib/db";
 import { getCurrentBusiness } from "@/lib/business";
-import { addKnowledgeText, addKnowledgeUrl, deleteKnowledge } from "../actions";
+import { addKnowledgeFiles, addKnowledgeText, addKnowledgeUrl, deleteKnowledge } from "../actions";
 import { Notice } from "../notice";
 import { SubmitButton } from "../submit-button";
 
@@ -24,6 +24,16 @@ export default async function KnowledgePage({
         (Prices and stock come from Products, not from here.)
       </p>
       <Notice searchParams={searchParams} />
+
+      <form action={addKnowledgeFiles} className="card mb-6 space-y-3">
+        <h2 className="font-semibold">Upload files</h2>
+        <p className="text-sm text-slate-600">
+          PDF, Word (.docx), text (.txt, .md) or .csv. Up to 10 files at once, 24 MB in total. Scanned PDFs (pictures
+          of pages) have no text and cannot be read yet.
+        </p>
+        <input type="file" name="files" multiple accept=".pdf,.docx,.txt,.md,.csv" className="block text-sm" />
+        <SubmitButton>Upload</SubmitButton>
+      </form>
 
       <div className="mb-8 grid gap-6 md:grid-cols-2">
         <form action={addKnowledgeText} className="card space-y-3">
@@ -53,7 +63,7 @@ export default async function KnowledgePage({
             <div className="min-w-0">
               <div className="font-medium">{d.title}</div>
               <div className="text-xs text-slate-500">
-                {d.source === "manual" ? "Typed in" : d.source} · {d._count.chunks} pieces ·{" "}
+                {d.source === "manual" ? "Typed in" : d.source.startsWith("file: ") ? "Uploaded file" : d.source} · {d._count.chunks} pieces ·{" "}
                 {d.createdAt.toLocaleDateString()}
               </div>
               <p className="mt-2 line-clamp-2 text-sm text-slate-600">{d.content}</p>
