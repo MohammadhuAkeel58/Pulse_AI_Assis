@@ -11,7 +11,8 @@
     "db:up": "docker compose up -d",
     "db:migrate": "prisma migrate deploy",
     "webhook": "tsx --env-file=.env src/server/webhook.ts",
-    "worker": "tsx --env-file=.env src/worker/index.ts"
+    "worker": "tsx --env-file=.env src/worker/index.ts",
+    "create-user": "tsx --env-file=.env scripts/create-user.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

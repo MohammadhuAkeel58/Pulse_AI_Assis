@@ -113,8 +113,12 @@ Meta could not reach the Mac, so the webhook was not verified.
   `npx prisma migrate deploy`. When changing the schema, create migrations with
   `prisma migrate dev --create-only` and remove any line that drops
   "KnowledgeChunk_embedding_idx" before applying.
-- No login yet (user's decision, 2026-12-16): the dashboard always uses the
-  business with slug "pulse" (src/lib/business.ts).
+- Login (built 2026-12-16): staff accounts (User) with scrypt passwords and
+  database sessions (cookie "pulse_session" holds a random key, DB stores its
+  SHA-256). getCurrentBusiness() = logged-in user's business; every page and
+  action goes through it. src/proxy.ts redirects to /login without a cookie.
+  Create or reset a login: `npm run create-user` (the user types the
+  password; Claude must never type or see it).
 
 ## Pre-built questions (user's decision, 2026-12-16)
 - Every NEW customer: language menu (English/Sinhala/Tamil) -> the business's

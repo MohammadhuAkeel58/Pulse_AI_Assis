@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import "./globals.css";
-import { getCurrentBusiness } from "@/lib/business";
+import { getSession } from "@/lib/auth/current";
 import { db } from "@/lib/db";
 import { toggleAi } from "./actions";
+import { logout } from "./login/actions";
 
 export const dynamic = "force-dynamic";
 
@@ -24,7 +25,16 @@ const NAV = [
 ];
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const business = await getCurrentBusiness();
+  const session = await getSession();
+  if (!session) {
+    // Not logged in: only the login page shows (no menu, no business data).
+    return (
+      <html lang="en" className="h-full">
+        <body className="min-h-full bg-slate-50 text-slate-900 antialiased">{children}</body>
+      </html>
+    );
+  }
+  const { business, user } = session;
   const waiting = await db.conversation.count({ where: { businessId: business.id, state: "HUMAN_PENDING" } });
   return (
     <html lang="en" className="h-full">
@@ -54,6 +64,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               <button className="w-full rounded-md bg-slate-900 px-3 py-1.5 text-sm text-white hover:bg-slate-700">
                 Turn AI {business.aiEnabled ? "off" : "on"}
               </button>
+            </form>
+            <form action={logout} className="mt-6 text-xs text-slate-500">
+              <div className="truncate">{user.name || user.email}</div>
+              <button className="mt-1 underline hover:text-slate-900">Log out</button>
             </form>
           </aside>
           <main className="flex-1 p-8">{children}</main>

@@ -34,6 +34,37 @@ model Business {
   messages      Message[]
   questions     FlowQuestion[]
   leads         Lead[]
+  users         User[]
+  sessions      Session[]
+}
+
+// A staff member who can log in to the dashboard of one business.
+model User {
+  id           String    @id @default(cuid())
+  businessId   String
+  business     Business  @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  email        String    @unique
+  name         String    @default("")
+  // scrypt hash; the password itself is never stored.
+  passwordHash String
+  createdAt    DateTime  @default(now())
+  sessions     Session[]
+
+  @@index([businessId])
+}
+
+// A logged-in browser. The cookie holds a random key; only its SHA-256 is stored.
+model Session {
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
 }
 
 // One pre-built question. Texts are {"en","si","ta"}; options is a list of
