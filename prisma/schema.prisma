@@ -20,6 +20,11 @@ model Business {
   handoverTopics String   @default("discounts, complaints, payment problems")
   // Extra instructions written by staff (tone, opening hours, etc.).
   aiInstructions String   @default("")
+  // Pre-built questions asked to every new customer.
+  flowEnabled    Boolean  @default(true)
+  flowSeeded     Boolean  @default(false)
+  // {"en": "...", "si": "...", "ta": "..."}
+  flowThankYou   Json     @default("{}")
   createdAt      DateTime @default(now())
 
   products      Product[]
@@ -27,6 +32,52 @@ model Business {
   chunks        KnowledgeChunk[]
   conversations Conversation[]
   messages      Message[]
+  questions     FlowQuestion[]
+  leads         Lead[]
+}
+
+// One pre-built question. Texts are {"en","si","ta"}; options is a list of
+// {"en","si","ta"} (empty list = the customer types a free answer).
+model FlowQuestion {
+  id         String   @id @default(cuid())
+  businessId String
+  business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  position   Int
+  text       Json
+  options    Json     @default("[]")
+  createdAt  DateTime @default(now())
+
+  @@index([businessId, position])
+}
+
+// Answers collected from a customer, for staff to follow up.
+model Lead {
+  id             String       @id @default(cuid())
+  businessId     String
+  business       Business     @relation(fields: [businessId], references: [id], onDelete: Cascade)
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  channel        Channel
+  customerId     String
+  language       String
+  // [{"question": "...", "answer": "..."}] in English for staff
+  answers        Json
+  status         LeadStatus   @default(NEW)
+  createdAt      DateTime     @default(now())
+
+  @@index([businessId, createdAt])
+}
+
+enum LeadStatus {
+  NEW
+  CONTACTED
+}
+
+enum FlowStage {
+  NOT_STARTED
+  LANGUAGE
+  QUESTIONS
+  DONE
 }
 
 model Product {
@@ -94,9 +145,15 @@ model Conversation {
   state                 ConversationState @default(AI_ACTIVE)
   handoverReason        String?
   lastCustomerMessageAt DateTime?
+  // Progress through the pre-built questions
+  language              String? // "en", "si" or "ta"
+  flowStage             FlowStage         @default(NOT_STARTED)
+  flowIndex             Int               @default(0)
+  flowAnswers           Json              @default("[]")
   createdAt             DateTime          @default(now())
   updatedAt             DateTime          @updatedAt
   messages              Message[]
+  leads                 Lead[]
 
   @@unique([businessId, channel, customerId])
   @@index([businessId, updatedAt])

@@ -12,8 +12,11 @@ import { parseCsv, rowsToProducts, type ImportedProduct } from "@/lib/import";
 import { addDocument, fetchPageText } from "@/lib/knowledge";
 import { extractFileText, UnsupportedFileError } from "@/lib/extract";
 import { openaiEmbedder, MissingKeyError } from "@/lib/ai/openai";
-import { replyToConversation } from "@/lib/ai/agent";
 import { getOrCreateConversation, returnToAi, saveCustomerMessage } from "@/lib/conversations";
+import { respondToCustomer } from "@/lib/respond";
+import { ensureDefaultQuestions, type Texts } from "@/lib/flow";
+import { fillMissingTranslations } from "@/lib/ai/translate";
+import type { Prisma } from "@prisma/client";
 
 const back = (path: string, msg: string, isError = false): never =>
   redirect(`${path}?${isError ? "err" : "msg"}=${encodeURIComponent(msg)}`);
@@ -236,7 +239,7 @@ export async function sendTestMessage(text: string): Promise<TestChatState> {
   await saveCustomerMessage(db, b.id, c.id, clean);
   let error: string | undefined;
   try {
-    const r = await replyToConversation({ db, businessId: b.id, conversationId: c.id });
+    const r = await respondToCustomer({ db, businessId: b.id, conversationId: c.id, text: clean });
     if (r.status === "skipped" && r.reason === "ai_off") error = "The AI is switched off, so it did not reply.";
     if (r.status === "skipped" && r.reason === "human_mode") error = "A human has this chat, so the AI did not reply.";
   } catch (err) {
@@ -256,4 +259,108 @@ export async function returnTestChatToAi(): Promise<TestChatState> {
   const c = await getOrCreateConversation(db, b.id, "TEST", TEST_CUSTOMER);
   await returnToAi(db, b.id, c.id);
   return loadTestChat(b.id);
+}
+
+// ---------- Pre-built questions ----------
+
+const lines = (v: FormDataEntryValue | null) =>
+  String(v ?? "")
+    .split("\n")
+    .map((l) => l.trim());
+
+function readQuestionForm(formData: FormData): { text: Texts; options: Texts[] } | string {
+  const text: Texts = {
+    en: String(formData.get("text_en") ?? "").trim().slice(0, 500),
+    si: String(formData.get("text_si") ?? "").trim().slice(0, 500),
+    ta: String(formData.get("text_ta") ?? "").trim().slice(0, 500),
+  };
+  if (!text.en) return "The English question is required.";
+  const en = lines(formData.get("options_en")).filter(Boolean);
+  const si = lines(formData.get("options_si"));
+  const ta = lines(formData.get("options_ta"));
+  if (en.length > 10) return "Use at most 10 options.";
+  const options = en.map((o, i) => ({ en: o.slice(0, 100), si: (si[i] ?? "").slice(0, 100), ta: (ta[i] ?? "").slice(0, 100) }));
+  return { text, options };
+}
+
+async function translateQuestion(q: { text: Texts; options: Texts[] }) {
+  const [text, ...options] = await fillMissingTranslations([q.text, ...q.options]);
+  return { text, options };
+}
+
+export async function addQuestion(formData: FormData) {
+  const b = await getCurrentBusiness();
+  await ensureDefaultQuestions(db, b.id);
+  const parsed = readQuestionForm(formData);
+  if (typeof parsed === "string") back("/questions", parsed, true);
+  const q = await translateQuestion(parsed as { text: Texts; options: Texts[] });
+  const last = await db.flowQuestion.findFirst({ where: { businessId: b.id }, orderBy: { position: "desc" } });
+  await db.flowQuestion.create({
+    data: {
+      businessId: b.id,
+      position: (last?.position ?? -1) + 1,
+      text: q.text as Prisma.InputJsonValue,
+      options: q.options as Prisma.InputJsonValue,
+    },
+  });
+  revalidatePath("/questions");
+  back("/questions", "Question added. Check the Sinhala and Tamil translations.");
+}
+
+export async function updateQuestion(formData: FormData) {
+  const b = await getCurrentBusiness();
+  const parsed = readQuestionForm(formData);
+  if (typeof parsed === "string") back("/questions", parsed, true);
+  const q = await translateQuestion(parsed as { text: Texts; options: Texts[] });
+  await db.flowQuestion.updateMany({
+    where: { id: String(formData.get("id")), businessId: b.id },
+    data: { text: q.text as Prisma.InputJsonValue, options: q.options as Prisma.InputJsonValue },
+  });
+  revalidatePath("/questions");
+  back("/questions", "Question saved.");
+}
+
+export async function deleteQuestion(formData: FormData) {
+  const b = await getCurrentBusiness();
+  await db.flowQuestion.deleteMany({ where: { id: String(formData.get("id")), businessId: b.id } });
+  revalidatePath("/questions");
+}
+
+export async function moveQuestion(formData: FormData) {
+  const b = await getCurrentBusiness();
+  const id = String(formData.get("id"));
+  const dir = formData.get("dir") === "up" ? -1 : 1;
+  const all = await db.flowQuestion.findMany({ where: { businessId: b.id }, orderBy: { position: "asc" } });
+  const i = all.findIndex((q) => q.id === id);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= all.length) return;
+  [all[i], all[j]] = [all[j], all[i]];
+  await db.$transaction(
+    all.map((q, pos) => db.flowQuestion.updateMany({ where: { id: q.id, businessId: b.id }, data: { position: pos } })),
+  );
+  revalidatePath("/questions");
+}
+
+export async function saveFlowSettings(formData: FormData) {
+  const b = await getCurrentBusiness();
+  const thank: Texts = {
+    en: String(formData.get("thank_en") ?? "").trim().slice(0, 500),
+    si: String(formData.get("thank_si") ?? "").trim().slice(0, 500),
+    ta: String(formData.get("thank_ta") ?? "").trim().slice(0, 500),
+  };
+  await db.business.update({
+    where: { id: b.id },
+    data: { flowEnabled: formData.get("flowEnabled") === "on", flowThankYou: thank as Prisma.InputJsonValue },
+  });
+  revalidatePath("/questions");
+  back("/questions", "Saved.");
+}
+
+// ---------- Leads ----------
+
+export async function setLeadStatus(formData: FormData) {
+  const b = await getCurrentBusiness();
+  const status = formData.get("status") === "CONTACTED" ? "CONTACTED" : "NEW";
+  await db.lead.updateMany({ where: { id: String(formData.get("id")), businessId: b.id }, data: { status } });
+  revalidatePath("/leads");
 }

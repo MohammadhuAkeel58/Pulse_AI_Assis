@@ -63,7 +63,12 @@ const TOOLS: OpenAI.Chat.Completions.ChatCompletionTool[] = [
   },
 ];
 
-export function buildSystemPrompt(b: { name: string; handoverTopics: string; aiInstructions: string }) {
+const LANGUAGE_NAMES: Record<string, string> = { en: "English", si: "Sinhala", ta: "Tamil" };
+
+export function buildSystemPrompt(
+  b: { name: string; handoverTopics: string; aiInstructions: string },
+  language?: string | null,
+) {
   return `You are the customer assistant for ${b.name}. You chat with customers on WhatsApp, Messenger and Instagram.
 
 FACTS
@@ -85,7 +90,7 @@ LANGUAGE
 - Reply in the same language and script the customer used: English, Sinhala (සිංහල) or Tamil (தமிழ்).
 - Use ONE language per reply, the customer's latest one. Never mix Sinhala and Tamil letters in the same reply.
 - If the customer writes Sinhala or Tamil in English letters (for example "mata meka ona", "enakku idhu venum"), reply in that same language using English letters.
-- Search tools work best with English words, so translate product names and questions to English when you call them.
+${language && LANGUAGE_NAMES[language] ? `- The customer chose ${LANGUAGE_NAMES[language]} at the start. Use it unless they clearly switch language.\n` : ""}- Search tools work best with English words, so translate product names and questions to English when you call them.
 
 STYLE
 - Short, friendly chat messages. No markdown headings. Give prices with currency, e.g. "LKR 2,500.00".
@@ -124,7 +129,7 @@ export async function replyToConversation(opts: {
   });
 
   const messages: ChatMessage[] = [
-    { role: "system", content: buildSystemPrompt(business) },
+    { role: "system", content: buildSystemPrompt(business, conversation.language) },
     ...history.reverse().map<ChatMessage>((m) =>
       m.sender === "CUSTOMER"
         ? { role: "user", content: m.text }

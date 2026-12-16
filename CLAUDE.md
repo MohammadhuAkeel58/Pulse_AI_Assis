@@ -115,3 +115,11 @@ Meta could not reach the Mac, so the webhook was not verified.
   "KnowledgeChunk_embedding_idx" before applying.
 - No login yet (user's decision, 2026-12-16): the dashboard always uses the
   business with slug "pulse" (src/lib/business.ts).
+
+## Pre-built questions (user's decision, 2026-12-16)
+- Every NEW customer: language menu (English/Sinhala/Tamil) -> the business's
+  questions (dashboard "Questions" page) -> thank-you -> Lead saved ->
+  conversation goes to HUMAN_PENDING (staff take over; AI stops for that chat).
+- All channels must answer through src/lib/respond.ts (questions first, then AI).
+- Default Sinhala/Tamil texts were written by Claude: the user should have a
+  native speaker check them. New questions are auto-translated by the AI.
