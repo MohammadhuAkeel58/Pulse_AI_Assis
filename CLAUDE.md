@@ -140,3 +140,5 @@ Meta could not reach the Mac, so the webhook was not verified.
   flow completed in Tamil from the user's phone, lead saved, chat HUMAN_PENDING.
 - WHATSAPP_TOKEN is now a System User token ("pulse-assistant-bot", never
   expires). The temporary API-setup token had started failing with 403/131005.
+- Step 5 proven (2026-12-16): staff reply from dashboard Inbox arrived on the
+  user's phone (SENT), chat became HUMAN_ACTIVE.
