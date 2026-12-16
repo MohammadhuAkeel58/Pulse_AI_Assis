@@ -123,3 +123,14 @@ Meta could not reach the Mac, so the webhook was not verified.
 - All channels must answer through src/lib/respond.ts (questions first, then AI).
 - Default Sinhala/Tamil texts were written by Claude: the user should have a
   native speaker check them. New questions are auto-translated by the AI.
+
+## WhatsApp live path (step 4, built 2026-12-16)
+- Run 4 things: `docker compose up -d`, `npm run webhook` (port 3000, the only
+  thing behind ngrok), `npm run worker`, `npm run dev` (dashboard 3001, local).
+- ngrok: `ngrok http 3000 --url=https://embark-evidence-flattered.ngrok-free.dev`
+- server.mjs is no longer used (replaced by src/server/webhook.ts).
+- Flow: webhook saves message (dedupe on wamid) -> queue "incoming-message"
+  -> worker handleIncoming (claims message, respondToCustomer, reply saved as
+  PENDING) -> queue "send-reply" -> handleSend (sends only PENDING; temp
+  errors retry, permanent errors / 24h window -> FAILED).
+- Worker runs one job at a time (keeps a customer's messages in order).
